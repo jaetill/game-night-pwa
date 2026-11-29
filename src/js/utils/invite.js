@@ -2,7 +2,7 @@ import { API_BASE } from '../config.js';
 import { findGuest, newGuest, removeGuests } from '../data/guests.js';
 
 import { authFetch } from './authFetch.js';
-import { getDisplayName } from './userDirectory.js';
+import { getKnownName } from './userDirectory.js';
 
 /**
  * Invite via POST /invite (nudgeNonResponders Lambda). `value` is either an
@@ -62,7 +62,7 @@ export function addPlaceholder(night, value, invitedBy) {
   if (existing) return false;
   night.guests.push(newGuest(isEmail
     ? { email: value, invitedBy }
-    : { userId: value, name: getDisplayName(value) !== value ? getDisplayName(value) : null, invitedBy }));
+    : { userId: value, name: getKnownName(value), invitedBy }));
   return true;
 }
 

@@ -11,6 +11,8 @@ import {
   buildDirectoryFromNights,
   resolveGuestKey,
   getDisplayName,
+  getKnownName,
+  guestLabel,
   _resetDirectoryForTest,
 } from '../src/js/utils/userDirectory.js';
 import { normalizeGuests } from '../src/js/data/guests.js';
@@ -24,7 +26,12 @@ const NIGHTS = [
     { userId: 'legacy-uuid', name: 'Legacy', type: 'playing' },           // pre-#367, no email
     { userId: 'junk-uuid', name: 'Junk', type: 'playing', email: 'not-an-email' },
   ] },
-].map(n => ({ ...n, guests: normalizeGuests(n) }));
+].map(n => ({ ...n, guests: normalizeGuests(n) })).concat([
+  // A signed-up invitee who never set a display name (Cognito UUID only).
+  { id: 'c', guests: [
+    { id: 'g1', userId: 'wil-uuid', name: null, email: 'Wil@Example.com', invitedBy: 'host', response: null },
+  ] },
+]);
 
 beforeEach(() => { _resetDirectoryForTest(); buildDirectoryFromNights(NIGHTS); });
 
@@ -51,5 +58,27 @@ describe('getDisplayName', () => {
   it('falls back to the raw value when unknown', () => {
     expect(getDisplayName('phil@example.com')).toBe('phil@example.com');
     expect(getDisplayName('nobody')).toBe('nobody');
+  });
+});
+
+describe('nameless signed-up invitees (UUID userId, email known)', () => {
+  it('getDisplayName shows the email instead of the opaque userId', () => {
+    expect(getDisplayName('wil-uuid')).toBe('wil@example.com');
+  });
+  it('getKnownName reports no name, so callers do not cache the email as a name', () => {
+    expect(getKnownName('wil-uuid')).toBeNull();
+    expect(getKnownName('deb-uuid')).toBe('Deb');
+  });
+  it('guestLabel uses the entry email when the userId has no name', () => {
+    expect(guestLabel({ userId: 'wil-uuid', email: 'wil@example.com' })).toBe('wil@example.com');
+  });
+  it('guestLabel resolves a userId-only entry through the directory email', () => {
+    expect(guestLabel({ userId: 'wil-uuid' })).toBe('wil@example.com');
+  });
+  it('guestLabel still prefers a real name over the email', () => {
+    expect(guestLabel({ userId: 'deb-uuid', email: 'deb@example.com' })).toBe('Deb');
+  });
+  it('guestLabel falls back to the raw userId only when nothing else is known', () => {
+    expect(guestLabel({ userId: 'mystery-uuid' })).toBe('mystery-uuid');
   });
 });
