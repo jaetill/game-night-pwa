@@ -26,11 +26,12 @@ const NIGHTS = [
     { userId: 'legacy-uuid', name: 'Legacy', type: 'playing' },           // pre-#367, no email
     { userId: 'junk-uuid', name: 'Junk', type: 'playing', email: 'not-an-email' },
   ] },
-].map(n => ({ ...n, guests: normalizeGuests(n) }));
-// A signed-up invitee who never set a display name (Cognito UUID only).
-NIGHTS.push({ id: 'c', guests: [
-  { id: 'g1', userId: 'wil-uuid', name: null, email: 'Wil@Example.com', invitedBy: 'host', response: null },
-] });
+].map(n => ({ ...n, guests: normalizeGuests(n) })).concat([
+  // A signed-up invitee who never set a display name (Cognito UUID only).
+  { id: 'c', guests: [
+    { id: 'g1', userId: 'wil-uuid', name: null, email: 'Wil@Example.com', invitedBy: 'host', response: null },
+  ] },
+]);
 
 beforeEach(() => { _resetDirectoryForTest(); buildDirectoryFromNights(NIGHTS); });
 
