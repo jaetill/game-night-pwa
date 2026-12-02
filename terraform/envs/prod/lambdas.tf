@@ -14,7 +14,7 @@ resource "aws_lambda_function" "apiKeyAuthorizer" {
   function_name    = "apiKeyAuthorizer"
   role             = aws_iam_role.apiKeyAuthorizer.arn
   handler          = "apiKeyAuthorizer.handler"
-  runtime          = "nodejs22.x"
+  runtime          = "nodejs24.x"
   architectures    = ["x86_64"]
   memory_size      = 128
   timeout          = 10
@@ -44,7 +44,7 @@ resource "aws_lambda_function" "bggProxy" {
   function_name = "bggProxy"
   role          = aws_iam_role.bggProxy.arn
   handler       = "bggProxy.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 15
@@ -72,7 +72,7 @@ resource "aws_lambda_function" "createEvent" {
   function_name = "createEvent"
   role          = aws_iam_role.createEvent.arn
   handler       = "createEvent.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 3
@@ -102,7 +102,7 @@ resource "aws_lambda_function" "feedback" {
   function_name = "feedback"
   role          = aws_iam_role.feedback.arn
   handler       = "feedback.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 256
   timeout       = 10
@@ -136,7 +136,7 @@ resource "aws_lambda_function" "GeneratePresignedGetUrl" {
   function_name = "GeneratePresignedGetUrl"
   role          = aws_iam_role.GeneratePresignedGetUrl.arn
   handler       = "GeneratePresignedGetUrl.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 3
@@ -164,7 +164,7 @@ resource "aws_lambda_function" "GeneratePresignedPost" {
   function_name = "GeneratePresignedPost"
   role          = aws_iam_role.GeneratePresignedPost.arn
   handler       = "GeneratePresignedPost.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 3
@@ -192,7 +192,7 @@ resource "aws_lambda_function" "groups" {
   function_name = "groups"
   role          = aws_iam_role.groups.arn
   handler       = "groups.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 3
@@ -222,7 +222,7 @@ resource "aws_lambda_function" "nudgeNonResponders" {
   function_name = "nudgeNonResponders"
   role          = aws_iam_role.nudge.arn
   handler       = "nudge.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 30
@@ -256,7 +256,7 @@ resource "aws_lambda_function" "searchGames" {
   function_name = "searchGames"
   role          = aws_iam_role.searchGames.arn
   handler       = "searchGames.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 3
@@ -286,7 +286,7 @@ resource "aws_lambda_function" "pushSubscriptions" {
   function_name = "pushSubscriptions"
   role          = aws_iam_role.pushSubscriptions.arn
   handler       = "push.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 5
@@ -317,7 +317,7 @@ resource "aws_lambda_function" "rsvpLink" {
   function_name = "rsvpLink"
   role          = aws_iam_role.rsvpLink.arn
   handler       = "rsvpLink.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["x86_64"]
   memory_size   = 128
   timeout       = 10

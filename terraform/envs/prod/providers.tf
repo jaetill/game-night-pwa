@@ -2,7 +2,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.70"
+      version = "~> 6.21"
     }
     # Community-maintained Sentry provider. Used to declare Sentry alert
     # rules + projects alongside AWS resources so the observability config

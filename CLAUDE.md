@@ -161,7 +161,7 @@ ui/toast.js                       — toast notifications
 
 ### Lambda packaging
 All Lambda source lives in `lambda/`. Most handlers are deployed as a single-file
-zip (Lambda's Node 22 runtime includes `@aws-sdk/*` and `@aws-sdk/s3-request-presigner`).
+zip (Lambda's Node 24 runtime includes `@aws-sdk/*` and `@aws-sdk/s3-request-presigner`).
 **Exceptions:**
 - `apiKeyAuthorizer` bundles `aws-jwt-verify` from `lambda/node_modules/`.
 - All handlers now require `lambda/lib/sentry.js` + `lambda/lib/logger.js`, which depend on `@sentry/aws-serverless` from `lambda/node_modules/`.
