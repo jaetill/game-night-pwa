@@ -299,21 +299,18 @@ data "aws_iam_policy_document" "iac_drift_introspect" {
       "iam:GetPolicy",
       "iam:GetPolicyVersion",
       "iam:ListPolicies",
+      "iam:ListPolicyVersions",
+      "iam:ListRoleTags",
+      "iam:ListInstanceProfilesForRole",
     ]
     resources = ["*"]
   }
   statement {
-    sid    = "LambdaRead"
-    effect = "Allow"
-    actions = [
-      "lambda:GetFunction",
-      "lambda:GetFunctionConfiguration",
-      "lambda:GetPolicy",
-      "lambda:ListFunctions",
-      "lambda:ListAliases",
-      "lambda:ListVersionsByFunction",
-      "lambda:ListEventSourceMappings",
-    ]
+    # Control-plane reads (config, policy, aliases, code signing). Provider v6
+    # reads GetFunctionCodeSigningConfig on every function.
+    sid       = "LambdaRead"
+    effect    = "Allow"
+    actions   = ["lambda:Get*", "lambda:List*"]
     resources = ["*"]
   }
   statement {
@@ -348,9 +345,18 @@ data "aws_iam_policy_document" "iac_drift_introspect" {
       "s3:GetReplicationConfiguration",
       "s3:GetBucketPublicAccessBlock",
       "s3:GetBucketOwnershipControls",
+      "s3:GetAccelerateConfiguration",
       "s3:ListAllMyBuckets",
     ]
     resources = ["*"]
+  }
+  statement {
+    # HeadBucket (aws_s3_bucket existence check) needs ListBucket. Scoped to the
+    # app bucket; lists key names only, never object content.
+    sid       = "S3HeadAppBucket"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::jaetill-game-nights"]
   }
   statement {
     sid    = "SecretsManagerMetadataOnly"
@@ -374,15 +380,16 @@ data "aws_iam_policy_document" "iac_drift_introspect" {
   statement {
     sid       = "CloudWatchRead"
     effect    = "Allow"
-    actions   = ["cloudwatch:Describe*", "cloudwatch:List*", "logs:Describe*"]
+    actions   = ["cloudwatch:Describe*", "cloudwatch:List*", "logs:Describe*", "logs:ListTagsForResource", "logs:ListTagsLogGroup"]
     resources = ["*"]
   }
   statement {
     sid    = "DynamoDBMetadataRead"
     effect = "Allow"
+    # Describe* covers DescribeTable/TimeToLive/ContinuousBackups (PITR), all
+    # read by the aws_dynamodb_table refresh. No GetItem/Query/Scan.
     actions = [
-      "dynamodb:DescribeTable",
-      "dynamodb:DescribeTimeToLive",
+      "dynamodb:Describe*",
       "dynamodb:ListTagsOfResource",
     ]
     # Scoped to the rate-limit table only; the tfstate lock table is already
