@@ -47,8 +47,16 @@ const logger = require('./lib/logger');
 const { S3Client, GetObjectCommand, PutObjectCommand } = require('@aws-sdk/client-s3');
 const { identityFields } = require('./lib/identity');
 const push = require('./lib/push');
+const guestsLib = require('./lib/guests');
 
-// Max time the save response will wait on best-effort push notifications.
+const BUCKET = process.env.S3_BUCKET || 'jaetill-game-nights';
+const KEY    = 'gameNights.json';
+const REGION = process.env.AWS_REGION || 'us-east-2';
+let s3       = new S3Client({ region: REGION });
+
+// Max time the save response will wait on best-effort push notifications —
+// the whole batch (every host, every subscription), not per request; lib/push
+// separately caps each push-service call at 1.5s.
 const PUSH_BUDGET_MS = 2000;
 
 // Resolves 'done' when `promise` settles (rejections propagate) or
@@ -62,12 +70,6 @@ function raceBudget(promise, ms) {
   });
   return Promise.race([promise.then(() => 'done'), timeout]).finally(() => clearTimeout(timer));
 }
-const guestsLib = require('./lib/guests');
-
-const BUCKET = process.env.S3_BUCKET || 'jaetill-game-nights';
-const KEY    = 'gameNights.json';
-const REGION = process.env.AWS_REGION || 'us-east-2';
-let s3       = new S3Client({ region: REGION });
 
 const ALLOWED_ORIGINS = new Set([
   'https://gamenights.jaetill.com',
@@ -386,6 +388,10 @@ exports.handler = Sentry.wrapHandler(async (event, context) => {
       try {
         const events = diffRsvpEvents(current, accepted, userId);
         if (events.length > 0) {
+          // Not cancelled when the budget expires: once the handler returns,
+          // Lambda freezes the process and any in-flight push resumes (or is
+          // dropped) on a later invocation. Safe — notifyUser is idempotent
+          // and swallows its own errors.
           const notifyAll = (async () => {
             for (const ev of events) {
               await push.notifyUser(s3, ev.hostUserId, {
