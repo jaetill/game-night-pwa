@@ -27,3 +27,25 @@ describe('_raceBudget', () => {
     await expect(_raceBudget(Promise.reject(new Error('boom')), 50)).rejects.toThrow('boom');
   });
 });
+
+describe('push.notifyUser per-request timeout', () => {
+  const push = require('../lambda/lib/push.js');
+  afterEach(() => push._resetForTest());
+
+  it('passes a timeout to webpush.sendNotification', async () => {
+    const sendNotification = vi.fn().mockResolvedValue({});
+    push._setForTest({
+      smClient: { send: vi.fn().mockResolvedValue({ SecretString: JSON.stringify({ publicKey: 'pk', privateKey: 'sk' }) }) },
+      webpush: { sendNotification },
+    });
+    const sub = { endpoint: 'https://push.example/abc', keys: { p256dh: 'x', auth: 'y' } };
+    const s3 = { send: vi.fn().mockResolvedValue({ Body: { transformToString: async () => JSON.stringify([sub]) } }) };
+
+    await push.notifyUser(s3, 'host-1', { title: 't', body: 'b' });
+
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+    const options = sendNotification.mock.calls[0][2];
+    expect(options.timeout).toBeGreaterThan(0);
+    expect(options.timeout).toBeLessThanOrEqual(2000);
+  });
+});
