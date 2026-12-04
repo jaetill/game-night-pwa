@@ -166,8 +166,11 @@ resource "aws_lambda_function" "GeneratePresignedPost" {
   handler       = "GeneratePresignedPost.handler"
   runtime       = "nodejs24.x"
   architectures = ["x86_64"]
-  memory_size   = 128
-  timeout       = 3
+  # 2026-12-03: a cold-start RSVP save timed out at 3s/128MB (1.1s init,
+  # ~120MB used) after the S3 write had already succeeded — the client saw
+  # a failure for a save that landed. More memory = faster CPU + init.
+  memory_size   = 256
+  timeout       = 10
 
   filename = "${path.module}/placeholder.zip"
 
