@@ -3,7 +3,7 @@
 // its 3s timeout after the S3 write had succeeded, so the client reported a
 // failed RSVP that had actually saved.
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -47,5 +47,61 @@ describe('push.notifyUser per-request timeout', () => {
     const options = sendNotification.mock.calls[0][2];
     expect(options.timeout).toBeGreaterThan(0);
     expect(options.timeout).toBeLessThanOrEqual(2000);
+  });
+});
+
+describe('handler — slow push does not fail a successful RSVP save', () => {
+  const gpp = require('../lambda/GeneratePresignedPost.js');
+  const push = require('../lambda/lib/push.js');
+  const HOST = 'host-1';
+  const GUEST = 'guest-1';
+  const night = (response) => ({
+    id: 'n1',
+    hostUserId: HOST,
+    date: '2026-12-05',
+    guests: [{ id: 'g1', userId: GUEST, name: 'Deb', email: null, invitedBy: HOST, invitedAt: '2026-12-01T00:00:00Z', response }],
+  });
+
+  let logSpy;
+  beforeEach(() => {
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const current = Buffer.from(JSON.stringify([night(null)]));
+    gpp._setForTest({
+      s3: {
+        send: vi.fn(async (cmd) => {
+          if (cmd.constructor.name === 'GetObjectCommand') {
+            return { ETag: '"e1"', Body: (async function* () { yield current; })() };
+          }
+          return {}; // PutObjectCommand
+        }),
+      },
+    });
+    // A push that never settles — the 2026-12-03 cold-start hang.
+    vi.spyOn(push, 'notifyUser').mockImplementation(() => new Promise(() => {}));
+  });
+
+  afterEach(() => {
+    gpp._resetForTest();
+    vi.restoreAllMocks();
+  });
+
+  it('returns 200 and logs push.notify_timeout instead of hanging', async () => {
+    vi.useFakeTimers();
+    const event = {
+      httpMethod: 'POST',
+      resource: '/upload-token',
+      headers: { origin: 'https://gamenights.jaetill.com' },
+      requestContext: { authorizer: { userId: GUEST } },
+      body: JSON.stringify([night({ type: 'playing', at: '2026-12-03T22:46:53Z' })]),
+    };
+    const pending = gpp.handler(event, { awsRequestId: 'req-slow-push' });
+    await vi.advanceTimersByTimeAsync(2500);
+    const res = await pending;
+
+    expect(res.statusCode).toBe(200);
+    expect(push.notifyUser).toHaveBeenCalledTimes(1);
+    const logged = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(logged).toContain('upload.saved');
+    expect(logged).toContain('push.notify_timeout');
   });
 });
