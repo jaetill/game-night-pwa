@@ -4,7 +4,7 @@ import { setCurrentUser } from './auth/userStore.js';
 import { loadProfile } from './auth/profile.js';
 import { buildDirectoryFromNights } from './utils/userDirectory.js';
 import { toastError } from './ui/toast.js';
-import { isAuthenticated, startLogin, parseIdToken } from './auth.js';
+import { ensureSession, startLogin, parseIdToken } from './auth.js';
 import { registerServiceWorker, clearBadge } from './utils/push.js';
 // Side-effect import: mounts the "💬 Feedback" button (Standard 11 Tier 2).
 // Available before auth so unauthenticated users can also report issues.
@@ -15,7 +15,7 @@ const REQUIRED_GROUP = 'game-night-users';
 
 async function init() {
   // ── Auth gate: signed in? ──────────────────────────────────
-  if (!isAuthenticated()) {
+  if (!(await ensureSession())) {
     return startLogin();
   }
 
