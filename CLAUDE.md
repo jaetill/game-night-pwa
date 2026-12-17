@@ -262,7 +262,7 @@ Claude Code picks it up automatically on startup.
 ## Auth & access control
 
 **Sign-in flow** (Authorization Code + PKCE via Cognito Hosted UI):
-1. User hits `gamenights.jaetill.com` → `app.js` checks `isAuthenticated()`
+1. User hits `gamenights.jaetill.com` → `app.js` calls `ensureSession()`, which renews an expired session with the stored refresh token
 2. Not authed → `startLogin()` redirects to `https://just.jaetill.com/oauth2/authorize?...`
 3. Hosted UI session cookie (set by portal sign-in) silently issues a code → no second password prompt
 4. `/callback.html` exchanges code for tokens → stored in `localStorage` under `gn.*` keys
