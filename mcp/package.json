@@ -12,6 +12,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "@aws-sdk/client-s3": "^3.1189.0"
+    "@aws-sdk/client-s3": "^3.1193.0"
   }
 }
