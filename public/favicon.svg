@@ -1,10 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#d97706"/>
-  <rect x="5" y="5" width="22" height="22" rx="4" fill="white" opacity="0.15"/>
-  <!-- pip positions for a die showing 5 -->
-  <circle cx="10" cy="10" r="2.5" fill="white"/>
-  <circle cx="22" cy="10" r="2.5" fill="white"/>
-  <circle cx="16" cy="16" r="2.5" fill="white"/>
-  <circle cx="10" cy="22" r="2.5" fill="white"/>
-  <circle cx="22" cy="22" r="2.5" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="bg" x1='0' y1='0' x2='0' y2='1'><stop offset="0" stop-color="#1b1a4b"/><stop offset="1" stop-color="#4a2a7a"/></linearGradient><linearGradient id="mp" x1='0' y1='0' x2='0' y2='1'><stop offset="0" stop-color="#ffad1f"/><stop offset="1" stop-color="#e07a08"/></linearGradient></defs>
+<rect width="512" height="512" fill="url(#bg)"/><path fill="#fde9b8" d="M74 70Q78.84 87.16 96 92Q78.84 96.84 74 114Q69.16 96.84 52 92Q69.16 87.16 74 70Z"/><path fill="#fde9b8" d="M446 105Q449.3 116.7 461 120Q449.3 123.3 446 135Q442.7 123.3 431 120Q442.7 116.7 446 105Z"/><path fill="#fde9b8" d="M52 239Q54.42 247.58 63 250Q54.42 252.42 52 261Q49.58 252.42 41 250Q49.58 247.58 52 239Z"/><path fill="#fde9b8" d="M458 282Q461.96 296.04 476 300Q461.96 303.96 458 318Q454.04 303.96 440 300Q454.04 296.04 458 282Z"/><circle cx="256" cy="236" r="178" fill="#fdeec4"/><g fill="#f3d998"><circle cx="150" cy="180" r="24"/><circle cx="352" cy="136" r="18"/><circle cx="196" cy="104" r="12"/><circle cx="394" cy="222" r="12"/></g><path d="M0 420Q256 356 512 420V512H0Z" fill="#141338"/><path d="M256 128 C292 128 314 154 314 186 C314 202 308 214 300 224 C340 234 398 262 412 292 C420 312 408 328 388 328 L336 328 C340 360 366 392 382 420 C390 436 382 448 366 448 L298 448 C288 448 282 444 278 434 L256 388 L234 434 C230 444 224 448 214 448 L146 448 C130 448 122 436 130 420 C146 392 172 360 176 328 L124 328 C104 328 92 312 100 292 C114 262 172 234 212 224 C204 214 198 202 198 186 C198 154 220 128 256 128 Z" fill="#a84c06" transform="translate(9 9)"/><path d="M256 128 C292 128 314 154 314 186 C314 202 308 214 300 224 C340 234 398 262 412 292 C420 312 408 328 388 328 L336 328 C340 360 366 392 382 420 C390 436 382 448 366 448 L298 448 C288 448 282 444 278 434 L256 388 L234 434 C230 444 224 448 214 448 L146 448 C130 448 122 436 130 420 C146 392 172 360 176 328 L124 328 C104 328 92 312 100 292 C114 262 172 234 212 224 C204 214 198 202 198 186 C198 154 220 128 256 128 Z" fill="url(#mp)"/>
 </svg>
