@@ -113,6 +113,8 @@ async function notifyUser(s3, userId, payload) {
   const body = JSON.stringify(payload);
   const options = {
     TTL: 24 * 60 * 60,
+    // Cap each push-service request so one slow endpoint can't stall the caller.
+    timeout: 1500,
     vapidDetails: {
       subject:    vapid.subject || 'mailto:jason@jaetill.com',
       publicKey:  vapid.publicKey,

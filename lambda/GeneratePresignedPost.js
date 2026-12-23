@@ -54,6 +54,23 @@ const KEY    = 'gameNights.json';
 const REGION = process.env.AWS_REGION || 'us-east-2';
 let s3       = new S3Client({ region: REGION });
 
+// Max time the save response will wait on best-effort push notifications —
+// the whole batch (every host, every subscription), not per request; lib/push
+// separately caps each push-service call at 1.5s.
+const PUSH_BUDGET_MS = 2000;
+
+// Resolves 'done' when `promise` settles (rejections propagate) or
+// 'timeout' after `ms`, whichever comes first. The timer never keeps the
+// event loop alive.
+function raceBudget(promise, ms) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), ms);
+    timer.unref?.();
+  });
+  return Promise.race([promise.then(() => 'done'), timeout]).finally(() => clearTimeout(timer));
+}
+
 const ALLOWED_ORIGINS = new Set([
   'https://gamenights.jaetill.com',
   'https://jaetill.github.io',
@@ -259,6 +276,7 @@ function diffRsvpEvents(current, accepted, actorId) {
   return events;
 }
 exports._diffRsvpEvents = diffRsvpEvents;
+exports._raceBudget = raceBudget;
 
 // Exported for unit tests — production handler calls with module-level s3 client.
 // Returns { nights: [], etag: undefined } when the key is absent or the IAM role
@@ -362,16 +380,32 @@ exports.handler = Sentry.wrapHandler(async (event, context) => {
       });
 
       // Best-effort Web Push to hosts about the actor's RSVP changes.
-      // Failures never affect the save response.
+      // Neither failures NOR slowness may affect the save response: the
+      // write above has already succeeded, so the push is raced against a
+      // fixed budget. (2026-12-03: an unbounded cold-start push ran the
+      // Lambda into its timeout and the client reported a failed RSVP that
+      // had actually saved.)
       try {
         const events = diffRsvpEvents(current, accepted, userId);
-        for (const ev of events) {
-          await push.notifyUser(s3, ev.hostUserId, {
-            title: '🎲 Game Night RSVP',
-            body:  `${ev.body}${ev.date ? ` (${ev.date})` : ''}`,
-            url:   'https://gamenights.jaetill.com/',
-            tag:   `rsvp-${ev.nightId}`,
-          });
+        if (events.length > 0) {
+          // Not cancelled when the budget expires: once the handler returns,
+          // Lambda freezes the process and any in-flight push resumes (or is
+          // dropped) on a later invocation. Safe — notifyUser is idempotent
+          // and swallows its own errors.
+          const notifyAll = (async () => {
+            for (const ev of events) {
+              await push.notifyUser(s3, ev.hostUserId, {
+                title: '🎲 Game Night RSVP',
+                body:  `${ev.body}${ev.date ? ` (${ev.date})` : ''}`,
+                url:   'https://gamenights.jaetill.com/',
+                tag:   `rsvp-${ev.nightId}`,
+              });
+            }
+          })();
+          const outcome = await raceBudget(notifyAll, PUSH_BUDGET_MS);
+          if (outcome === 'timeout') {
+            logger.warn('push.notify_timeout', { request_id: context?.awsRequestId, budget_ms: PUSH_BUDGET_MS });
+          }
         }
       } catch (e) {
         logger.warn('push.notify_failed', { request_id: context?.awsRequestId, error: e.message });
