@@ -118,6 +118,26 @@ function makeTombstone(night) {
 }
 
 /**
+ * The host may change any guest's response, but their upload is a whole
+ * in-memory copy that can predate a guest's own answer. For entries on both
+ * sides, keep whichever response is newer, and never drop a userId the guest
+ * has claimed since the host loaded the page.
+ */
+function keepNewerGuestAnswers(existing, incoming) {
+  const byId = new Map((existing || []).map(g => [g.id, g]));
+  return (incoming || []).map(g => {
+    const server = byId.get(g.id);
+    if (!server) return g;
+    const merged = { ...g, userId: g.userId || server.userId };
+    if ((server.respondedAt || 0) > (g.respondedAt || 0)) {
+      merged.response    = server.response;
+      merged.respondedAt = server.respondedAt;
+    }
+    return merged;
+  });
+}
+
+/**
  * Validate the incoming array against current data.
  * Returns { error: string } on a rule violation, or { accepted: night[] }
  * with the array that should actually be written (resurrection attempts
@@ -181,7 +201,7 @@ function validateChanges(current, incoming, userId, actorEmail = null) {
       continue;
     }
 
-    accepted.push(night);
+    accepted.push({ ...night, guests: keepNewerGuestAnswers(existing.guests, night.guests) });
   }
 
   const incomingIds = new Set(incoming.map(n => String(n.id)));

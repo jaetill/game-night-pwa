@@ -15,6 +15,7 @@ import { sendInviteEmail, addPlaceholder } from '../utils/invite.js';
 import { renderGameNights } from './renderGameNights.js';
 import { renderGameNightForm } from './renderGameNightForm.js';
 import { openGameSelectionModal } from './gameSelectionModal.js';
+import { renderGuestStatusEditor } from './renderGuestStatusEditor.js';
 
 export function renderHostGameControls(night, nights) {
   const container = document.createElement('div');
@@ -97,6 +98,10 @@ export function renderHostGameControls(night, nights) {
   inviteRow.appendChild(inviteInput);
   inviteRow.appendChild(inviteBtn);
   container.appendChild(inviteRow);
+
+  // ── Record answers received outside the app (#477) ───────
+  const statusEditor = renderGuestStatusEditor(night, nights, currentUser);
+  if (statusEditor) container.appendChild(statusEditor);
 
   // ── Pending guests (removable) ────────────────────────────
   // Only people who haven't answered are removable here — someone who has
