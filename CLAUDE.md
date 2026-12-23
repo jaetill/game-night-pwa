@@ -86,7 +86,7 @@ Lambda (JWKS via `aws-jwt-verify`, API keys in a module-scoped Map).
 | POST | `/nudge` | nudgeNonResponders | browser | Send reminders to non-responders |
 | POST | `/invite` | nudgeNonResponders | browser, MCP | Send invite email to a new guest |
 | GET | `/get-token` | GeneratePresignedGetUrl | browser, MCP | Presigned URL — only `gameNights.json` or `collections/{caller}.json` |
-| POST | `/upload-token` | GeneratePresignedPost | browser | Validate + write `gameNights.json` (no longer issues a presigned URL despite the name). Deletions are tombstones (`{id, hostUserId, deleted:true, lastModified}`); writes are ETag-conditional (If-Match) with one retry; unknown nights hosted by others are silently dropped (stale-client resurrection attempts) |
+| POST | `/upload-token` | GeneratePresignedPost | browser | Validate + write `gameNights.json` (no longer issues a presigned URL despite the name). Deletions are tombstones (`{id, hostUserId, deleted:true, lastModified}`); writes are ETag-conditional (If-Match) with two retries; unknown nights hosted by others are silently dropped (stale-client resurrection attempts) |
 | GET, POST | `/bgg` | bggProxy | browser | Caller's BGG collection (userId in body must match caller) |
 | GET, POST | `/profiles` | bggProxy | browser | Caller's profile (whitelisted fields only) |
 | POST | `/create-event` | createEvent | MCP | Create a new game night event |

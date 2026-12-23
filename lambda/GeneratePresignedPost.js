@@ -339,8 +339,9 @@ exports.handler = Sentry.wrapHandler(async (event, context) => {
     return respond(400, { error: 'Body must be a JSON array' }, CORS);
   }
 
-  // Read → validate → conditional write. One retry on a lost write race.
-  const MAX_ATTEMPTS = 2;
+  // Read → validate → conditional write. Up to two retries on a lost write race
+  // (one was not always enough when several guests RSVP at once — issue #461).
+  const MAX_ATTEMPTS = 3;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let current, etag;
     try {
@@ -418,7 +419,7 @@ exports.handler = Sentry.wrapHandler(async (event, context) => {
         continue; // reload latest, revalidate, retry
       }
       if (isPreconditionFailure(err)) {
-        // Lost the race twice — tell the client to re-sync rather than
+        // Lost every attempt — tell the client to re-sync rather than
         // clobbering someone else's save.
         return respond(409, { error: 'conflict_retry' }, CORS);
       }
