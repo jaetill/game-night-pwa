@@ -86,7 +86,7 @@ Lambda (JWKS via `aws-jwt-verify`, API keys in a module-scoped Map).
 | POST | `/nudge` | nudgeNonResponders | browser | Send reminders to non-responders |
 | POST | `/invite` | nudgeNonResponders | browser, MCP | Send invite email to a new guest |
 | GET | `/get-token` | GeneratePresignedGetUrl | browser, MCP | Presigned URL — only `gameNights.json` or `collections/{caller}.json` |
-| POST | `/upload-token` | GeneratePresignedPost | browser | Validate + write `gameNights.json` (no longer issues a presigned URL despite the name). Deletions are tombstones (`{id, hostUserId, deleted:true, lastModified}`); writes are ETag-conditional (If-Match) with one retry; unknown nights hosted by others are silently dropped (stale-client resurrection attempts) |
+| POST | `/upload-token` | GeneratePresignedPost | browser | Validate + write `gameNights.json` (no longer issues a presigned URL despite the name). Deletions are tombstones (`{id, hostUserId, deleted:true, lastModified}`); writes are ETag-conditional (If-Match) with two retries; unknown nights hosted by others are silently dropped (stale-client resurrection attempts) |
 | GET, POST | `/bgg` | bggProxy | browser | Caller's BGG collection (userId in body must match caller) |
 | GET, POST | `/profiles` | bggProxy | browser | Caller's profile (whitelisted fields only) |
 | POST | `/create-event` | createEvent | MCP | Create a new game night event |
@@ -262,7 +262,7 @@ Claude Code picks it up automatically on startup.
 ## Auth & access control
 
 **Sign-in flow** (Authorization Code + PKCE via Cognito Hosted UI):
-1. User hits `gamenights.jaetill.com` → `app.js` checks `isAuthenticated()`
+1. User hits `gamenights.jaetill.com` → `app.js` calls `ensureSession()`, which renews an expired session with the stored refresh token
 2. Not authed → `startLogin()` redirects to `https://just.jaetill.com/oauth2/authorize?...`
 3. Hosted UI session cookie (set by portal sign-in) silently issues a code → no second password prompt
 4. `/callback.html` exchanges code for tokens → stored in `localStorage` under `gn.*` keys
@@ -294,8 +294,9 @@ Claude Code picks it up automatically on startup.
 - **Access-token user-pool ops** (e.g. UpdateUserAttributes for the deferred profile sync) require the `aws.cognito.signin.user.admin` scope. Already granted in this client's allowed scopes.
 - Host controls are per-night (`night.hostUserId === currentUser.userId`); any member can create a night (they become its host). There is no admin allowlist — the old `VITE_ADMIN_NAMES` var was never wired to anything and has been removed.
 - BGG XML API has CORS restrictions — bggProxy Lambda exists to work around this.
+- **Sentry `autoInject` is intentionally `false`** (`src/js/sentry.js`). Sentry's floating feedback widget posts to `*.ingest.sentry.io`, which ad-blockers (Brave Shields, uBlock) block — it failed for a real user on 2026-12-03. `src/js/feedback.js` (💬 → `POST /feedback` → Lambda → GitHub Issue) is the sole user-visible feedback entry point. Sentry error/perf events are still sent, but are likewise dropped for ad-blocker users; a Sentry `tunnel` would fix that if it ever matters.
 - **Guest list (ADR-0021, 2026-09):** attendance is ONE array, `night.guests[]` — `{ id, userId, name, email, invitedBy, invitedAt, response }`, `response` null = pending or `{ type, at }`. There is no `invited[]`/`rsvps[]`/`declined[]` any more; `sanitizeNight` (client) and every Lambda read path fold legacy arrays in via `normalizeGuests` and drop them on write. Anonymous plus-ones are entries with `userId: null`; their game-signup key is the entry `id` (`playerKey`). Permission rules (host: anything; attending guest: add entries attributed to self, remove/rename own plus-ones; anyone: own `response` only) are enforced per entry in `GeneratePresignedPost.validateChanges`. The helper module lives twice — `lambda/lib/guests.js` (CJS) and `src/js/data/guests.js` (ESM) — kept identical by `tests/guestsParity.test.js`.
-- **Sync model (2026-08):** deletions are tombstones, `loadGameNights()` no longer pushes on load (saves happen only on actual mutations), local-only nights hosted by others are dropped as stale ("zombies"), and the upload Lambda uses S3 conditional writes. Auth tokens auto-refresh in `authFetch` before every API call. `profiles/{userId}.json` is shared between bggProxy (`/profiles`) and the groups Lambda — both must read-merge-write, never blind-overwrite.
+- **Sync model (2026-08):** deletions are tombstones, `loadGameNights()` no longer pushes on load (saves happen only on actual mutations), local-only nights hosted by others are dropped as stale ("zombies"), and the upload Lambda uses S3 conditional writes. Auth tokens auto-refresh via `ensureSession()` at launch and in `authFetch` before every API call. `profiles/{userId}.json` is shared between bggProxy (`/profiles`) and the groups Lambda — both must read-merge-write, never blind-overwrite.
 
 ---
 

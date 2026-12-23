@@ -40,7 +40,15 @@ Per `CLAUDE.md`, Lambdas are NOT in the deploy.yml workflow — they're deployed
 
 3. **For `feedback` (first-time deploy):** see the [Feedback Lambda first-deploy](#feedback-lambda-first-deploy-phase-7) section below.
 
-4. **Verify** by invoking the function or hitting its API Gateway route and observing CloudWatch Logs and Sentry events.
+4. **If the change touches `terraform/envs/prod/`** (memory, timeout, env vars, IAM), apply it —
+   `update-function-code` only swaps the zip and never changes function configuration:
+   ```bash
+   cd terraform/envs/prod && tofu plan   # confirm only the intended changes
+   tofu apply
+   ```
+   Lambda `filename`/`source_code_hash` are in `ignore_changes`, so this won't fight the zip deploy.
+
+5. **Verify** by invoking the function or hitting its API Gateway route and observing CloudWatch Logs and Sentry events.
 
 ## Feedback Lambda first-deploy (Phase 7)
 

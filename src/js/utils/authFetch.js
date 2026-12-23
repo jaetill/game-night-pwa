@@ -1,26 +1,13 @@
-import { getIdToken, refresh, startLogin, isAuthenticated } from '../auth.js';
-
-// Deduplicates concurrent refresh attempts — several components fire API
-// calls in parallel on load; only one token refresh should be in flight.
-let refreshInFlight = null;
+import { getIdToken, ensureSession, startLogin } from '../auth.js';
 
 async function ensureFreshToken() {
-  if (isAuthenticated()) return;
+  if (await ensureSession()) return;
 
-  // Token is expired (or inside the 60s early-expiry window). Refresh it.
-  if (!refreshInFlight) {
-    refreshInFlight = refresh().finally(() => { refreshInFlight = null; });
-  }
-
-  try {
-    await refreshInFlight;
-  } catch {
-    // Refresh token invalid/revoked — restart the login flow. The Hosted UI
-    // cookie usually makes this silent (no password prompt).
-    await startLogin();
-    // startLogin navigates away; block callers from proceeding meanwhile.
-    return new Promise(() => {});
-  }
+  // Couldn't renew — restart the login flow. The Hosted UI cookie may make
+  // this silent (no password prompt).
+  await startLogin();
+  // startLogin navigates away; block callers from proceeding meanwhile.
+  await new Promise(() => {});
 }
 
 /**

@@ -28,7 +28,11 @@ if (dsn) {
         // Sentry User Feedback widget per platform Standard 11 Tier 1
         colorScheme: 'system',
         showBranding: false,
-        autoInject: true, // shows the floating "Report a Bug" button
+        // Off: the widget posts straight to *.ingest.sentry.io, which ad-blockers
+        // (Brave Shields etc.) block, so it fails for exactly the users most
+        // likely to hit layout bugs. The custom 💬 Feedback widget (feedback.js)
+        // posts to our own API and is the single user-facing entry point.
+        autoInject: false,
         formTitle: 'Report a bug',
         submitButtonLabel: 'Send report',
         successMessageText: 'Thanks — we got it.',
