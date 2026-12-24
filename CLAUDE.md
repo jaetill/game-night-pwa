@@ -154,7 +154,7 @@ ui/toast.js                       — toast notifications
 ```
 
 ## Deployment
-- `deploy.yml` has three jobs: **test → build → deploy**
+- `deploy.yml` calls `ship.yml`: **test → build → deploy → check the live site**. If that fails, it publishes the last good commit again and opens an issue (workspace ADR-0056)
 - Tests run via `npm test` (Vitest) before any deploy
 - Frontend build needs no API env vars — the API base URL is hardcoded in `src/js/config.js` (`API_BASE`). The old `VITE_API_URL` secret included a route path and broke the feedback widget; `VITE_ADMIN_NAMES` was never referenced by code. Both removed.
 - Deployed to GitHub Pages (not S3) — no CloudFront, no invalidation step

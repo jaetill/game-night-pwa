@@ -1,0 +1,129 @@
+name: ship
+# Builds and publishes one commit, then checks the live site. Called by deploy.yml,
+# once for the new commit and again for the last good one if that fails.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to publish
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+  pages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install root dependencies
+        run: npm ci
+      - name: Install lambda dependencies
+        # tests/lambdaHandlers.test.js + lambdaHandlersChildProcess.test.js
+        # load each handler from lambda/, which requires lambda/node_modules
+        # (e.g. @sentry/aws-serverless, @octokit/rest, aws-jwt-verify).
+        run: npm ci --prefix lambda
+      - run: npm test
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0   # full history for `releases set-commits --auto`
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_ADMIN_NAMES: ${{ secrets.VITE_ADMIN_NAMES }}
+          # Sentry browser SDK is initialized only if VITE_SENTRY_DSN is
+          # present at build time (src/js/sentry.js no-ops without it).
+          # VITE_RELEASE_VERSION must equal the release name we create in
+          # Sentry below so frontend events match the uploaded source maps.
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_DEPLOY_ENV: production
+          VITE_RELEASE_VERSION: ${{ inputs.ref }}
+
+      # ── Sentry release + source map upload (BEFORE pages-artifact) ──
+      # Has to run pre-artifact so we can strip the .map files out of dist/
+      # afterwards. GitHub Pages should serve the minified JS only; Sentry
+      # keeps the maps server-side for deobfuscation.
+      - name: Upload source maps to Sentry
+        if: env.SENTRY_AUTH_TOKEN != ''
+        continue-on-error: true # a Sentry outage is no reason to roll back
+        uses: getsentry/action-release@v3
+        with:
+          version: ${{ inputs.ref }}
+          environment: prod
+          sourcemaps: ./dist
+          # set_commits=auto associates the release with all commits since
+          # the previous release. Sentry then says "this error first appeared
+          # in commit X" on the issue page.
+          set_commits: auto
+          finalize: true
+      - name: Strip source maps from dist/ before publish
+        if: always()
+        run: |
+          # Delete .map files and remove their //# sourceMappingURL= references
+          # from sibling .js/.css so browsers don't 404-spam the console
+          # looking for them.
+          find dist -name '*.map' -type f -delete
+          find dist -name '*.js' -type f -exec sed -i '/\/\/# sourceMappingURL=/d' {} +
+          find dist -name '*.css' -type f -exec sed -i '/\/\*# sourceMappingURL=/d' {} +
+          echo "Source maps stripped. Remaining files:"
+          find dist -name '*.map' -o -name '*.js' | head -20
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-${{ inputs.ref }}
+          path: dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ inputs.ref }}
+          path: dist
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-${{ inputs.ref }}
+          path: dist
+
+      - name: Check the live site
+        uses: jaetill/agentic-dev-environment/actions/verify-site@main
+        with:
+          url: https://gamenights.jaetill.com/
+          expect-url: https://just.jaetill.com/
