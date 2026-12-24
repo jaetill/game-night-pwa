@@ -1,5 +1,36 @@
 # Changelog
 
+## [2.0.0](https://github.com/jaetill/game-night-pwa/compare/v1.2.1...v2.0.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **guests:** gameNights.json entries no longer carry invited[], rsvps[] or declined[]; readers must use guests[] (or normalizeGuests()). Deploy GeneratePresignedPost, nudgeNonResponders, rsvpLink and createEvent after the Pages deploy.
+
+### Features
+
+* add meeple app icon and apple-touch-icon ([#483](https://github.com/jaetill/game-night-pwa/issues/483)) ([0c8646f](https://github.com/jaetill/game-night-pwa/commit/0c8646fb54ca3a273b64560955a50c15d2f24069))
+* **deploy:** check the live site after each deploy and go back if it is broken ([#488](https://github.com/jaetill/game-night-pwa/issues/488)) ([a65a2cf](https://github.com/jaetill/game-night-pwa/commit/a65a2cfe6c019ad55cc74ee3d34780adcb494314))
+* **guests:** unified guests[] list replaces invited/rsvps/declined (ADR-0021) ([#380](https://github.com/jaetill/game-night-pwa/issues/380)) ([7abf4cd](https://github.com/jaetill/game-night-pwa/commit/7abf4cd31a01b88dea1ea4bc22498b96036f34bc))
+* host sees who can't make it ([#370](https://github.com/jaetill/game-night-pwa/issues/370)) ([849275e](https://github.com/jaetill/game-night-pwa/commit/849275e7a3a0425fdfaea172b9389fff92579c67))
+* list games with Join links in invite emails; 12h times; drop emoji ([#365](https://github.com/jaetill/game-night-pwa/issues/365)) ([16a9485](https://github.com/jaetill/game-night-pwa/commit/16a948506ce1b048613282d27079e23b3c54d574))
+* no-login game picker + food plan in invite emails ([#364](https://github.com/jaetill/game-night-pwa/issues/364)) ([b31d981](https://github.com/jaetill/game-night-pwa/commit/b31d981d8de0c596fe944a220bb0511ce26d96f2))
+* **observability:** attribute every mutation to a caller ([#346](https://github.com/jaetill/game-night-pwa/issues/346)) ([9de78c3](https://github.com/jaetill/game-night-pwa/commit/9de78c3d8ec250de655d6177eed0a048683190fb))
+* one unified "How are you in?" list in invite emails; any_game + spectating one-clicks ([#366](https://github.com/jaetill/game-night-pwa/issues/366)) ([0f9169b](https://github.com/jaetill/game-night-pwa/commit/0f9169b7ee1c1cf3a5bc16040eda295817bc2fbd))
+* **profile:** configurable default start time for new game nights ([#379](https://github.com/jaetill/game-night-pwa/issues/379)) ([4137fd6](https://github.com/jaetill/game-night-pwa/commit/4137fd6992edaa187f8edf8a8779a4e9e7fc6d6e))
+* **rsvp:** let the host record a guest's answer ([#477](https://github.com/jaetill/game-night-pwa/issues/477)) ([#485](https://github.com/jaetill/game-night-pwa/issues/485)) ([86fff19](https://github.com/jaetill/game-night-pwa/commit/86fff19f0f11c278cfa16ee9cb400fd6d7637675))
+
+
+### Bug Fixes
+
+* /invite writes invited[] with an ETag-conditional PutObject + retry ([#369](https://github.com/jaetill/game-night-pwa/issues/369)) ([a0c9981](https://github.com/jaetill/game-night-pwa/commit/a0c998147125bb46a5bb75d073e2cae349a50759))
+* **guests:** show email instead of Cognito userId for nameless invitees ([#462](https://github.com/jaetill/game-night-pwa/issues/462)) ([7c0884d](https://github.com/jaetill/game-night-pwa/commit/7c0884d0ba2abf200f084eea5d2286596eaf4bd6))
+* **iac:** complete iac-drift introspect policy and drop ReadOnlyAccess ([#475](https://github.com/jaetill/game-night-pwa/issues/475)) ([dd5a7af](https://github.com/jaetill/game-night-pwa/commit/dd5a7af5c8ee59768e647c7b246f167c53197a21))
+* **iac:** keep cognito-idp:AdminSetUserPassword on nudge-inline ([#473](https://github.com/jaetill/game-night-pwa/issues/473)) ([c012505](https://github.com/jaetill/game-night-pwa/commit/c01250533980f29c14f98c9d857247aefce8ce9c))
+* one Recent-guests entry per person (email invite + signed-in userId) ([#367](https://github.com/jaetill/game-night-pwa/issues/367)) ([2e6455e](https://github.com/jaetill/game-night-pwa/commit/2e6455e671980c349e28b959b6b9481779459227))
+* show names, not UUIDs, on the host's invited-guest chips ([#368](https://github.com/jaetill/game-night-pwa/issues/368)) ([9c81809](https://github.com/jaetill/game-night-pwa/commit/9c81809e9ef66c93650baa50e4759cf562790446))
+* stay signed in, and stop saved RSVPs from showing as failed ([#484](https://github.com/jaetill/game-night-pwa/issues/484)) ([42b3429](https://github.com/jaetill/game-night-pwa/commit/42b3429dc3957cf2d3a14f93d604b4c1e9f3c88f))
+
 ## [1.2.1](https://github.com/jaetill/game-night-pwa/compare/v1.2.0...v1.2.1) (2026-08-11)
 
 
