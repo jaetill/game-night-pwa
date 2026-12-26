@@ -23,8 +23,10 @@
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import sentryModule from './lib/sentry.js';
 import logger from './lib/logger.js';
+import profileStore from './lib/profileStore.js';
 
 const { Sentry } = sentryModule;
+const { updateProfile } = profileStore;
 
 const BUCKET = process.env.S3_BUCKET || 'jaetill-game-nights';
 const REGION = process.env.AWS_REGION || 'us-east-2';
@@ -123,17 +125,8 @@ export const handler = Sentry.wrapHandler(async (event, context) => {
       // defaultTime is an <input type="time"> value (HH:MM, 24h); anything else is dropped.
       const cleanTime = typeof defaultTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(defaultTime) ? defaultTime : '';
       try {
-        // Read-merge-write: profiles/{userId}.json is shared with the groups
-        // Lambda (which stores the `groups` key in the same object). Writing
-        // only the whitelisted fields used to DELETE the caller's saved
-        // groups every time they saved their profile.
-        let existing = {};
-        try {
-          existing = JSON.parse(await s3Get(`profiles/${callerId}.json`, '{}')) || {};
-        } catch {
-          existing = {}; // corrupt/missing — don't block the profile save
-        }
-        await s3Put(`profiles/${callerId}.json`, {
+        // The file also holds the caller's saved groups, so merge, never replace.
+        await updateProfile(s3, BUCKET, callerId, (existing) => ({
           ...existing,
           displayName:  clean(displayName),
           bggUsername:  clean(bggUsername),
@@ -141,7 +134,7 @@ export const handler = Sentry.wrapHandler(async (event, context) => {
           phone:        clean(phone),
           address:      clean(address),
           defaultTime:  cleanTime,
-        });
+        }));
         return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: true }) };
       } catch (err) {
         logger.error('s3.profile_write_failed', { request_id: context?.awsRequestId, user_id: callerId, error: err.message });

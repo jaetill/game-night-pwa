@@ -18,7 +18,8 @@
 
 const { Sentry } = require('./lib/sentry');
 const logger = require('./lib/logger');
-const { S3Client, GetObjectCommand, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client } = require('@aws-sdk/client-s3');
+const { readProfile, updateProfile } = require('./lib/profileStore');
 
 const s3     = new S3Client({ region: process.env.AWS_REGION || 'us-east-2' });
 const BUCKET = process.env.S3_BUCKET || 'jaetill-game-nights';
@@ -43,33 +44,10 @@ function respond(status, body, headers) {
   return { statusCode: status, headers, body: JSON.stringify(body) };
 }
 
-async function readProfile(userId) {
-  try {
-    const obj  = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: `profiles/${userId}.json` }));
-    const text = await obj.Body.transformToString();
-    return JSON.parse(text);
-  } catch (e) {
-    if (e.name === 'NoSuchKey') return {};
-    // Without s3:ListBucket, S3 masks a missing key as AccessDenied — treat it
-    // as "no profile yet" (same guard as bggProxy/searchGames, issue #81).
-    if (e.name === 'AccessDenied' && e.message?.includes('s3:ListBucket')) return {};
-    throw e;
-  }
-}
-
-async function writeProfile(userId, profile) {
-  await s3.send(new PutObjectCommand({
-    Bucket:      BUCKET,
-    Key:         `profiles/${userId}.json`,
-    Body:        JSON.stringify(profile),
-    ContentType: 'application/json',
-  }));
-}
-
 // ── Route handlers ────────────────────────────────────────
 
 async function handleGet(userId, CORS) {
-  const profile = await readProfile(userId);
+  const profile = await readProfile(s3, BUCKET, userId);
   return respond(200, { groups: profile.groups || [] }, CORS);
 }
 
@@ -85,15 +63,14 @@ async function handlePost(userId, body, CORS) {
   const cleanName   = name.trim();
   const validEmails = emails.filter(e => typeof e === 'string' && e.includes('@'));
 
-  const profile = await readProfile(userId);
-  const groups  = profile.groups || [];
-  const idx     = groups.findIndex(g => g.name === cleanName);
-  const group   = { name: cleanName, emails: validEmails };
-
-  if (idx !== -1) groups[idx] = group;
-  else            groups.push(group);
-
-  await writeProfile(userId, { ...profile, groups });
+  const group = { name: cleanName, emails: validEmails };
+  const { groups } = await updateProfile(s3, BUCKET, userId, (profile) => {
+    const list = [...(profile.groups || [])];
+    const idx  = list.findIndex(g => g.name === cleanName);
+    if (idx !== -1) list[idx] = group;
+    else            list.push(group);
+    return { ...profile, groups: list };
+  });
   return respond(200, { groups }, CORS);
 }
 
@@ -103,9 +80,10 @@ async function handleDelete(userId, body, CORS) {
     return respond(400, { error: 'name is required' }, CORS);
   }
 
-  const profile = await readProfile(userId);
-  const groups  = (profile.groups || []).filter(g => g.name !== name);
-  await writeProfile(userId, { ...profile, groups });
+  const { groups } = await updateProfile(s3, BUCKET, userId, (profile) => ({
+    ...profile,
+    groups: (profile.groups || []).filter(g => g.name !== name),
+  }));
   return respond(200, { groups }, CORS);
 }
 
